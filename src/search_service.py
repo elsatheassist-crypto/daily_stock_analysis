@@ -6,7 +6,7 @@ A股自选股智能分析系统 - 搜索服务模块
 
 职责：
 1. 提供统一的新闻搜索接口
-2. 支持 Bocha、Tavily、Brave、SerpAPI、SearXNG 多种搜索引擎
+2. 支持 Bocha、Tavily、Brave、Keenable、SerpAPI、SearXNG 多种搜索引擎
 3. 多 Key 负载均衡和故障转移
 4. 搜索结果缓存和格式化
 """
@@ -1861,6 +1861,167 @@ class BraveSearchProvider(BaseSearchProvider):
         )
 
 
+class KeenableSearchProvider(BaseSearchProvider):
+    """
+    Keenable 搜索引擎
+
+    特点：
+    - 独立爬虫与索引，面向 AI agent 的搜索 API
+    - 免费额度较大（每月约 100,000 次搜索），适合作为主力或备选
+    - 结果 snippet 可能较长，解析时截断
+
+    文档：https://docs.keenable.ai/
+    """
+
+    def __init__(self, api_keys: List[str]):
+        super().__init__(api_keys, "Keenable")
+
+    def _do_search(self, query: str, api_key: str, max_results: int, days: int = 7) -> SearchResponse:
+        """执行 Keenable 搜索"""
+        try:
+            import requests
+        except ImportError:
+            return SearchResponse(
+                query=query,
+                results=[],
+                provider=self.name,
+                success=False,
+                error_message="requests 未安装，请运行: pip install requests"
+            )
+
+        try:
+            url = "https://api.keenable.ai/v1/search"
+            headers = {
+                'X-API-Key': api_key,
+                'Content-Type': 'application/json'
+            }
+            payload = {
+                "query": query,
+                "max_results": min(max_results, 50)
+            }
+
+            # 中文查询延迟较高，timeout 放宽到 20 秒
+            response = _post_with_retry(url, headers=headers, json=payload, timeout=20)
+
+            if response.status_code != 200:
+                try:
+                    if response.headers.get('content-type', '').startswith('application/json'):
+                        error_data = response.json()
+                        error_message = (
+                            error_data.get('message')
+                            or error_data.get('error')
+                            or response.text
+                        )
+                    else:
+                        error_message = response.text
+                except Exception:
+                    error_message = response.text
+
+                if response.status_code == 401:
+                    error_msg = f"API KEY无效: {error_message}"
+                elif response.status_code == 403:
+                    error_msg = f"HTTP 403: {error_message}"
+                elif response.status_code == 429:
+                    error_msg = f"请求频率达到限制: {error_message}"
+                elif response.status_code == 400:
+                    error_msg = f"请求参数错误: {error_message}"
+                else:
+                    error_msg = f"HTTP {response.status_code}: {error_message}"
+
+                logger.warning(f"[Keenable] Search failed: HTTP {response.status_code}")
+                return SearchResponse(
+                    query=query,
+                    results=[],
+                    provider=self.name,
+                    success=False,
+                    error_message=error_msg
+                )
+
+            try:
+                data = response.json()
+            except ValueError as e:
+                error_msg = f"响应JSON解析失败: {str(e)}"
+                logger.error(f"[Keenable] Response JSON parse failed: {str(e)}")
+                return SearchResponse(
+                    query=query,
+                    results=[],
+                    provider=self.name,
+                    success=False,
+                    error_message=error_msg
+                )
+
+            items = data.get('results') or []
+            results = []
+            for item in items:
+                if not isinstance(item, dict):
+                    continue
+                snippet = item.get('snippet') or item.get('description') or ''
+                if snippet:
+                    snippet = snippet[:500]
+                item_url = item.get('url', '')
+                results.append(SearchResult(
+                    title=item.get('title', ''),
+                    snippet=snippet,
+                    url=item_url,
+                    source=self._extract_domain(item_url),
+                    published_date=item.get('published_at') or item.get('published_date'),
+                ))
+
+            # Keenable 第一笔常是旧闻，依发布时间新到旧排序；无日期（多为彙總頁）排最後
+            results.sort(key=lambda r: r.published_date or '', reverse=True)
+            results = results[:max_results]
+
+            logger.info(f"[Keenable] Parsed {len(results)} results")
+            return SearchResponse(
+                query=query,
+                results=results,
+                provider=self.name,
+                success=True,
+            )
+
+        except requests.exceptions.Timeout:
+            error_msg = "请求超时"
+            logger.error("[Keenable] Request timed out")
+            return SearchResponse(
+                query=query,
+                results=[],
+                provider=self.name,
+                success=False,
+                error_message=error_msg
+            )
+        except requests.exceptions.RequestException as e:
+            error_msg = f"网络请求失败: {str(e)}"
+            logger.error(f"[Keenable] Network request failed: {str(e)}")
+            return SearchResponse(
+                query=query,
+                results=[],
+                provider=self.name,
+                success=False,
+                error_message=error_msg
+            )
+        except Exception as e:
+            error_msg = f"未知错误: {str(e)}"
+            logger.error(f"[Keenable] Unexpected error: {str(e)}")
+            return SearchResponse(
+                query=query,
+                results=[],
+                provider=self.name,
+                success=False,
+                error_message=error_msg
+            )
+
+    @staticmethod
+    def _extract_domain(url: str) -> str:
+        """从 URL 提取域名作为来源"""
+        try:
+            from urllib.parse import urlparse
+            parsed = urlparse(url)
+            domain = parsed.netloc.replace('www.', '')
+            return domain or '未知来源'
+        except Exception:
+            return '未知来源'
+
+
 class SearXNGSearchProvider(BaseSearchProvider):
     """
     SearXNG search engine (self-hosted, no quota).
@@ -2452,6 +2613,7 @@ class SearchService:
         tavily_keys: Optional[List[str]] = None,
         anspire_keys: Optional[List[str]] = None,
         brave_keys: Optional[List[str]] = None,
+        keenable_keys: Optional[List[str]] = None,
         serpapi_keys: Optional[List[str]] = None,
         minimax_keys: Optional[List[str]] = None,
         searxng_base_urls: Optional[List[str]] = None,
@@ -2468,6 +2630,7 @@ class SearchService:
             tavily_keys: Tavily API Key 列表
             anspire_keys: Anspire Search API Key 列表
             brave_keys: Brave Search API Key 列表
+            keenable_keys: Keenable API Key 列表
             serpapi_keys: SerpAPI Key 列表
             minimax_keys: MiniMax API Key 列表
             searxng_base_urls: SearXNG 实例地址列表（自建无配额兜底）
@@ -2480,6 +2643,7 @@ class SearchService:
             "tavily_keys": list(tavily_keys or []),
             "anspire_keys": list(anspire_keys or []),
             "brave_keys": list(brave_keys or []),
+            "keenable_keys": list(keenable_keys or []),
             "serpapi_keys": list(serpapi_keys or []),
             "minimax_keys": list(minimax_keys or []),
             "searxng_base_urls": list(searxng_base_urls or []),
@@ -2522,22 +2686,27 @@ class SearchService:
             self._providers.append(BraveSearchProvider(brave_keys))
             logger.info(f"Configured Brave search with {len(brave_keys)} API key(s)")
 
-        # 4. SerpAPI 作为备选（每月 100 次）
+        # 4. Keenable（免费额度大，每月约 100,000 次；位于 Brave 之后、SerpAPI 之前）
+        if keenable_keys:
+            self._providers.append(KeenableSearchProvider(keenable_keys))
+            logger.info(f"Configured Keenable search with {len(keenable_keys)} API key(s)")
+
+        # 5. SerpAPI 作为备选（每月 100 次）
         if serpapi_keys:
             self._providers.append(SerpAPISearchProvider(serpapi_keys))
             logger.info(f"Configured SerpAPI search with {len(serpapi_keys)} API key(s)")
 
-        # 5. Anspire Search（可选，位于 SerpAPI 之后）
+        # 6. Anspire Search（可选，位于 SerpAPI 之后）
         if anspire_keys:
             self._providers.append(AnspireSearchProvider(anspire_keys))
             logger.info(f"Configured Anspire Search with {len(anspire_keys)} API key(s)")
 
-        # 6. MiniMax（Coding Plan Web Search，结构化结果）
+        # 7. MiniMax（Coding Plan Web Search，结构化结果）
         if minimax_keys:
             self._providers.append(MiniMaxSearchProvider(minimax_keys))
             logger.info(f"Configured MiniMax search with {len(minimax_keys)} API key(s)")
 
-        # 7. SearXNG（自建实例优先；未配置时可自动发现公共实例）
+        # 8. SearXNG（自建实例优先；未配置时可自动发现公共实例）
         searxng_provider = SearXNGSearchProvider(
             searxng_base_urls,
             use_public_instances=bool(searxng_public_instances_enabled and not searxng_base_urls),
@@ -5235,6 +5404,7 @@ def get_search_service() -> SearchService:
                     tavily_keys=config.tavily_api_keys,
                     anspire_keys=config.anspire_api_keys,
                     brave_keys=config.brave_api_keys,
+                    keenable_keys=getattr(config, "keenable_api_keys", []),
                     serpapi_keys=config.serpapi_keys,
                     minimax_keys=config.minimax_api_keys,
                     searxng_base_urls=config.searxng_base_urls,
