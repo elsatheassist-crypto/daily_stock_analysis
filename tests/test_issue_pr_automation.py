@@ -75,7 +75,7 @@ def run_script(step, scenarios):
 def test_label_tokens_and_provenance():
     wf = workflow("pr-labeler.yml")
     job = wf["jobs"]["labeler"]
-    assert "edited" in wf["on"]["pull_request_target"]["types"]
+    assert "edited" in wf["on"]["pull_request"]["types"]
     assert "github.event.changes.base != null" in job["if"]
     assert "concurrency" in job and "concurrency" not in wf
     step = job["steps"][0]
