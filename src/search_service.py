@@ -5389,6 +5389,31 @@ _search_service: Optional[SearchService] = None
 _search_service_lock = threading.Lock()
 
 
+def build_search_service(config) -> SearchService:
+    """Build a SearchService from config.
+
+    Single construction site for provider wiring: every caller goes through
+    here so a provider key added to config cannot be silently dropped by one
+    of several duplicated kwarg lists (the Keenable regression).
+    """
+    return SearchService(
+        bocha_keys=getattr(config, "bocha_api_keys", None),
+        tavily_keys=getattr(config, "tavily_api_keys", None),
+        anspire_keys=getattr(config, "anspire_api_keys", None),
+        brave_keys=getattr(config, "brave_api_keys", None),
+        keenable_keys=getattr(config, "keenable_api_keys", None),
+        serpapi_keys=getattr(config, "serpapi_keys", None),
+        minimax_keys=getattr(config, "minimax_api_keys", None),
+        searxng_base_urls=getattr(config, "searxng_base_urls", None),
+        searxng_public_instances_enabled=getattr(
+            config, "searxng_public_instances_enabled", False
+        ),
+        searxng_timeout_seconds=getattr(config, "searxng_timeout_seconds", None),
+        news_max_age_days=getattr(config, "news_max_age_days", 3),
+        news_strategy_profile=getattr(config, "news_strategy_profile", "short"),
+    )
+
+
 def get_search_service() -> SearchService:
     """获取搜索服务单例"""
     global _search_service
@@ -5399,20 +5424,7 @@ def get_search_service() -> SearchService:
                 from src.config import get_config
                 config = get_config()
                 
-                _search_service = SearchService(
-                    bocha_keys=config.bocha_api_keys,
-                    tavily_keys=config.tavily_api_keys,
-                    anspire_keys=config.anspire_api_keys,
-                    brave_keys=config.brave_api_keys,
-                    keenable_keys=getattr(config, "keenable_api_keys", []),
-                    serpapi_keys=config.serpapi_keys,
-                    minimax_keys=config.minimax_api_keys,
-                    searxng_base_urls=config.searxng_base_urls,
-                    searxng_public_instances_enabled=config.searxng_public_instances_enabled,
-                    searxng_timeout_seconds=getattr(config, "searxng_timeout_seconds", None),
-                    news_max_age_days=config.news_max_age_days,
-                    news_strategy_profile=getattr(config, "news_strategy_profile", "short"),
-                )
+                _search_service = build_search_service(config)
     
     return _search_service
 

@@ -569,7 +569,7 @@ class TestAgentResultConversion(unittest.TestCase):
              patch('src.core.pipeline.DataFetcherManager'), \
              patch('src.core.pipeline.GeminiAnalyzer'), \
              patch('src.core.pipeline.NotificationService'), \
-             patch('src.core.pipeline.SearchService'):
+             patch('src.core.pipeline.build_search_service'):
 
             mock_cfg = MagicMock()
             mock_cfg.max_workers = 2
@@ -1554,7 +1554,7 @@ class TestPipelineRouting(unittest.TestCase):
              patch('src.core.pipeline.DataFetcherManager'), \
              patch('src.core.pipeline.GeminiAnalyzer'), \
              patch('src.core.pipeline.NotificationService'), \
-             patch('src.core.pipeline.SearchService'):
+             patch('src.core.pipeline.build_search_service'):
 
             mock_cfg = MagicMock()
             mock_cfg.max_workers = 2
@@ -1601,7 +1601,7 @@ class TestPipelineRouting(unittest.TestCase):
              patch('src.core.pipeline.DataFetcherManager') as mock_fm, \
              patch('src.core.pipeline.GeminiAnalyzer') as mock_analyzer, \
              patch('src.core.pipeline.NotificationService'), \
-             patch('src.core.pipeline.SearchService') as mock_search:
+             patch('src.core.pipeline.build_search_service') as mock_search:
 
             mock_cfg = MagicMock()
             mock_cfg.max_workers = 2
@@ -1649,7 +1649,7 @@ class TestPipelineRouting(unittest.TestCase):
              patch('src.core.pipeline.DataFetcherManager'), \
              patch('src.core.pipeline.GeminiAnalyzer'), \
              patch('src.core.pipeline.NotificationService'), \
-             patch('src.core.pipeline.SearchService'):
+             patch('src.core.pipeline.build_search_service'):
 
             mock_cfg = MagicMock()
             mock_cfg.max_workers = 2
@@ -1693,7 +1693,7 @@ class TestAnalyzeWithAgentStockName(unittest.TestCase):
              patch('src.core.pipeline.DataFetcherManager'), \
              patch('src.core.pipeline.GeminiAnalyzer'), \
              patch('src.core.pipeline.NotificationService'), \
-             patch('src.core.pipeline.SearchService'), \
+             patch('src.core.pipeline.build_search_service'), \
              patch('src.agent.factory.build_agent_executor') as mock_build_executor:
 
             mock_cfg = MagicMock()
@@ -1805,7 +1805,7 @@ class TestAnalyzeWithAgentStockName(unittest.TestCase):
              patch('src.core.pipeline.DataFetcherManager'), \
              patch('src.core.pipeline.GeminiAnalyzer'), \
              patch('src.core.pipeline.NotificationService'), \
-             patch('src.core.pipeline.SearchService'), \
+             patch('src.core.pipeline.build_search_service'), \
              patch('src.agent.factory.build_agent_executor') as mock_build_executor:
 
             mock_cfg = MagicMock()
@@ -1907,7 +1907,7 @@ class TestAnalyzeWithAgentStockName(unittest.TestCase):
              patch('src.core.pipeline.DataFetcherManager'), \
              patch('src.core.pipeline.GeminiAnalyzer'), \
              patch('src.core.pipeline.NotificationService'), \
-             patch('src.core.pipeline.SearchService'), \
+             patch('src.core.pipeline.build_search_service'), \
              patch('src.agent.factory.build_agent_executor') as mock_build_executor, \
              patch('src.agent.executor.AgentExecutor.run') as mock_agent_run:
 
@@ -1985,7 +1985,7 @@ class TestAnalyzeWithAgentStockName(unittest.TestCase):
              patch('src.core.pipeline.DataFetcherManager'), \
              patch('src.core.pipeline.GeminiAnalyzer'), \
              patch('src.core.pipeline.NotificationService'), \
-             patch('src.core.pipeline.SearchService'), \
+             patch('src.core.pipeline.build_search_service'), \
              patch('src.agent.factory.build_agent_executor') as mock_build_executor:
 
             mock_cfg = MagicMock()
@@ -2133,7 +2133,7 @@ class TestAnalyzeWithAgentStockName(unittest.TestCase):
              patch('src.core.pipeline.DataFetcherManager'), \
              patch('src.core.pipeline.GeminiAnalyzer'), \
              patch('src.core.pipeline.NotificationService'), \
-             patch('src.core.pipeline.SearchService'), \
+             patch('src.core.pipeline.build_search_service'), \
              patch('src.agent.factory.build_agent_executor') as mock_build_executor:
 
             mock_cfg = MagicMock()
@@ -2239,7 +2239,7 @@ class TestAnalyzeWithAgentStockName(unittest.TestCase):
              patch('src.core.pipeline.DataFetcherManager'), \
              patch('src.core.pipeline.GeminiAnalyzer'), \
              patch('src.core.pipeline.NotificationService'), \
-             patch('src.core.pipeline.SearchService'), \
+             patch('src.core.pipeline.build_search_service'), \
              patch('src.core.pipeline.stabilize_decision_with_structure'), \
              patch.object(factory, 'build_agent_executor') as mock_build_executor:
 
@@ -2379,7 +2379,7 @@ class TestAnalyzeWithAgentStockName(unittest.TestCase):
              patch('src.core.pipeline.DataFetcherManager'), \
              patch('src.core.pipeline.GeminiAnalyzer'), \
              patch('src.core.pipeline.NotificationService'), \
-             patch('src.core.pipeline.SearchService'), \
+             patch('src.core.pipeline.build_search_service'), \
              patch('src.agent.factory.build_agent_executor') as mock_build_executor:
 
             mock_cfg = MagicMock()
@@ -2455,7 +2455,7 @@ class TestAnalyzeWithAgentStockName(unittest.TestCase):
              patch('src.core.pipeline.DataFetcherManager'), \
              patch('src.core.pipeline.GeminiAnalyzer'), \
              patch('src.core.pipeline.NotificationService'), \
-             patch('src.core.pipeline.SearchService'), \
+             patch('src.core.pipeline.build_search_service'), \
              patch('src.core.pipeline.fill_price_position_if_needed'), \
              patch('src.core.pipeline.stabilize_decision_with_structure'), \
              patch('src.core.pipeline.current_diagnostic_snapshot') as mock_diagnostic_snapshot:
@@ -2596,7 +2596,7 @@ class TestAnalyzeWithAgentStockName(unittest.TestCase):
                  patch('src.core.pipeline.DataFetcherManager'), \
                  patch('src.core.pipeline.GeminiAnalyzer'), \
                  patch('src.core.pipeline.NotificationService'), \
-                 patch('src.core.pipeline.SearchService'), \
+                 patch('src.core.pipeline.build_search_service'), \
                  patch('src.core.pipeline.fill_price_position_if_needed'), \
                  patch('src.core.pipeline.stabilize_decision_with_structure'):
 
@@ -3391,7 +3391,7 @@ class TestSafeInt(unittest.TestCase):
              patch('src.core.pipeline.DataFetcherManager'), \
              patch('src.core.pipeline.GeminiAnalyzer'), \
              patch('src.core.pipeline.NotificationService'), \
-             patch('src.core.pipeline.SearchService'):
+             patch('src.core.pipeline.build_search_service'):
 
             mock_cfg = MagicMock()
             mock_cfg.max_workers = 2
@@ -3534,7 +3534,7 @@ class TestSkillActivation(unittest.TestCase):
              patch('src.core.pipeline.DataFetcherManager'), \
              patch('src.core.pipeline.GeminiAnalyzer'), \
              patch('src.core.pipeline.NotificationService'), \
-             patch('src.core.pipeline.SearchService'):
+             patch('src.core.pipeline.build_search_service'):
 
             mock_cfg = MagicMock()
             mock_cfg.max_workers = 2
