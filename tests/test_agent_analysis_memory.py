@@ -110,7 +110,7 @@ def test_pipeline_agent_path_passes_memory_section_into_initial_context():
          patch("src.core.pipeline.DataFetcherManager"), \
          patch("src.core.pipeline.GeminiAnalyzer"), \
          patch("src.core.pipeline.NotificationService"), \
-         patch("src.core.pipeline.SearchService"), \
+         patch("src.core.pipeline.build_search_service"), \
          patch("src.core.pipeline.fill_price_position_if_needed"), \
          patch("src.core.pipeline.stabilize_decision_with_structure"), \
          patch("src.core.pipeline.build_analysis_memory_section", return_value=SECTION) as mock_memory, \

@@ -118,7 +118,7 @@ def test_agent_data_quality_boundaries(case):
         patch("src.core.pipeline.DataFetcherManager"),
         patch("src.core.pipeline.GeminiAnalyzer"),
         patch("src.core.pipeline.NotificationService"),
-        patch("src.core.pipeline.SearchService") as search,
+        patch("src.core.pipeline.build_search_service") as search,
         patch("src.agent.factory.build_agent_executor") as build,
         patch.object(StockAnalysisPipeline, "_ensure_agent_history", return_value=False),
         patch.object(StockAnalysisPipeline, "_load_persisted_intelligence_context", return_value=None),
