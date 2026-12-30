@@ -122,5 +122,14 @@ class TestKeenableProvider(unittest.TestCase):
         self.assertEqual(names, ["Brave", "Keenable", "SerpAPI"])
 
 
+    def test_runtime_constructors_pass_keenable_keys(self):
+        # Regression: pipeline and market-review runtime build SearchService
+        # directly (not via get_search_service) and previously omitted
+        # keenable_keys, so Keenable was configured but never registered.
+        for rel in ("src/core/pipeline.py", "src/core/market_review_runtime.py"):
+            with open(os.path.join(project_root, rel), encoding="utf-8") as fh:
+                source = fh.read()
+            self.assertIn("keenable_keys=", source, rel)
+
 if __name__ == "__main__":
     unittest.main()
