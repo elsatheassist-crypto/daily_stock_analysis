@@ -6,6 +6,7 @@ Covers: normal parsing, published-date sorting (newest first, undated last),
 401/429 error handling, and empty results.
 """
 
+import ast
 import os
 import sys
 import unittest
@@ -21,7 +22,7 @@ if "newspaper" not in sys.modules:
     mock_np.Config = MagicMock()
     sys.modules["newspaper"] = mock_np
 
-from src.search_service import KeenableSearchProvider, SearchService
+from src.search_service import KeenableSearchProvider, SearchService, build_search_service
 
 
 class _FakeResponse:
@@ -122,14 +123,64 @@ class TestKeenableProvider(unittest.TestCase):
         self.assertEqual(names, ["Brave", "Keenable", "SerpAPI"])
 
 
-    def test_runtime_constructors_pass_keenable_keys(self):
-        # Regression: pipeline and market-review runtime build SearchService
-        # directly (not via get_search_service) and previously omitted
-        # keenable_keys, so Keenable was configured but never registered.
-        for rel in ("src/core/pipeline.py", "src/core/market_review_runtime.py"):
-            with open(os.path.join(project_root, rel), encoding="utf-8") as fh:
-                source = fh.read()
-            self.assertIn("keenable_keys=", source, rel)
+    def test_build_search_service_registers_keenable_from_config(self):
+        # Regression: pipeline and market-review runtime built SearchService
+        # directly with duplicated kwarg lists that omitted keenable_keys,
+        # so Keenable was configured but never registered. All construction
+        # now goes through build_search_service; verify the value wiring.
+        from types import SimpleNamespace
+
+        cfg = SimpleNamespace(
+            bocha_api_keys=[],
+            tavily_api_keys=[],
+            anspire_api_keys=[],
+            brave_api_keys=["b"],
+            keenable_api_keys=["k"],
+            serpapi_keys=["s"],
+            minimax_api_keys=[],
+            searxng_base_urls=[],
+            searxng_public_instances_enabled=False,
+            searxng_timeout_seconds=5,
+            news_max_age_days=3,
+            news_strategy_profile="short",
+        )
+        service = build_search_service(cfg)
+        self.assertEqual(
+            [p.name for p in service._providers],
+            ["Brave", "Keenable", "SerpAPI"],
+        )
+
+    def test_no_direct_SearchService_construction_outside_builder(self):
+        # Guard the bug class: src/ must not construct SearchService
+        # directly anywhere except inside build_search_service (and the
+        # **constructor_kwargs passthrough in search_service.py itself).
+        offenders = []
+        src_root = os.path.join(project_root, "src")
+        for root, _, files in os.walk(src_root):
+            for name in files:
+                if not name.endswith(".py"):
+                    continue
+                path = os.path.join(root, name)
+                with open(path, encoding="utf-8") as fh:
+                    tree = ast.parse(fh.read(), filename=path)
+                for node in ast.walk(tree):
+                    if not isinstance(node, ast.Call):
+                        continue
+                    func = node.func
+                    is_ctor = (
+                        (isinstance(func, ast.Name) and func.id == "SearchService")
+                        or (
+                            isinstance(func, ast.Attribute)
+                            and func.attr == "SearchService"
+                        )
+                    )
+                    if not is_ctor:
+                        continue
+                    rel = os.path.relpath(path, project_root)
+                    if rel == os.path.join("src", "search_service.py"):
+                        continue
+                    offenders.append(f"{rel}:{node.lineno}")
+        self.assertEqual(offenders, [])
 
 if __name__ == "__main__":
     unittest.main()

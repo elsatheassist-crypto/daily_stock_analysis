@@ -54,7 +54,7 @@ from src.report_language import (
     localize_trend_prediction,
     normalize_report_language,
 )
-from src.search_service import SearchService
+from src.search_service import SearchService, build_search_service
 from src.analysis_context_pack_prompt import format_analysis_context_pack_prompt_section
 from src.analysis_context_pack_overview import render_analysis_context_pack_overview
 from src.market_phase_summary import MARKET_PHASE_SUMMARY_KEY, render_market_phase_summary
@@ -547,20 +547,7 @@ class StockAnalysisPipeline:
         
         # 初始化搜索服务（可选，初始化失败不应阻断主分析流程）
         try:
-            self.search_service = SearchService(
-                bocha_keys=self.config.bocha_api_keys,
-                tavily_keys=self.config.tavily_api_keys,
-                anspire_keys=self.config.anspire_api_keys,
-                brave_keys=self.config.brave_api_keys,
-                keenable_keys=getattr(self.config, "keenable_api_keys", []),
-                serpapi_keys=self.config.serpapi_keys,
-                minimax_keys=self.config.minimax_api_keys,
-                searxng_base_urls=self.config.searxng_base_urls,
-                searxng_public_instances_enabled=self.config.searxng_public_instances_enabled,
-                searxng_timeout_seconds=getattr(self.config, "searxng_timeout_seconds", None),
-                news_max_age_days=self.config.news_max_age_days,
-                news_strategy_profile=getattr(self.config, "news_strategy_profile", "short"),
-            )
+            self.search_service = build_search_service(self.config)
         except Exception as exc:
             logger.warning("Search service initialization failed; running without search: %s", exc, exc_info=True)
             self.search_service = None

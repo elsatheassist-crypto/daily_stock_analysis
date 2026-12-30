@@ -85,31 +85,14 @@ def build_market_review_runtime(
     """
     from src.analyzer import GeminiAnalyzer
     from src.notification import NotificationService
-    from src.search_service import SearchService
+    from src.search_service import build_search_service
 
     notifier = NotificationService(source_message=source_message)
 
     search_service = None
     has_search_capability = getattr(config, "has_search_capability_enabled", None)
     if callable(has_search_capability) and has_search_capability():
-        search_service = SearchService(
-            bocha_keys=getattr(config, "bocha_api_keys", None),
-            tavily_keys=getattr(config, "tavily_api_keys", None),
-            anspire_keys=getattr(config, "anspire_api_keys", None),
-            brave_keys=getattr(config, "brave_api_keys", None),
-            keenable_keys=getattr(config, "keenable_api_keys", None),
-            serpapi_keys=getattr(config, "serpapi_keys", None),
-            minimax_keys=getattr(config, "minimax_api_keys", None),
-            searxng_base_urls=getattr(config, "searxng_base_urls", None),
-            searxng_public_instances_enabled=getattr(
-                config,
-                "searxng_public_instances_enabled",
-                False,
-            ),
-            searxng_timeout_seconds=getattr(config, "searxng_timeout_seconds", None),
-            news_max_age_days=getattr(config, "news_max_age_days", 3),
-            news_strategy_profile=getattr(config, "news_strategy_profile", "short"),
-        )
+        search_service = build_search_service(config)
 
     analyzer = None
     if has_configured_llm_runtime(config):
